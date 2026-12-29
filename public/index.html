@@ -1,0 +1,855 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>One Buck Board | Your $0.50 space on the web. Forever.</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+  <style>
+    body, html { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; user-select: none; -webkit-user-select: none; }
+    canvas { touch-action: none; }
+    .glass-pill { background: rgba(18, 28, 46, 0.9); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); border: 1px solid rgba(255, 255, 255, 0.12); }
+    .glass-pill-light { background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); border: 1px solid rgba(0, 0, 0, 0.1); }
+    .custom-scrollbar::-webkit-scrollbar { width: 5px; }
+    .custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.15); border-radius: 10px; }
+  </style>
+</head>
+<body class="bg-[#0b1122] text-white">
+
+  <!-- Infinite Canvas Board -->
+  <div id="boardContainer" class="relative w-full h-full cursor-grab active:cursor-grabbing">
+    <canvas id="boardCanvas" class="absolute inset-0 block w-full h-full"></canvas>
+  </div>
+
+  <!-- Left Capsule Toolbar (Exact Replica) -->
+  <div class="absolute left-3 top-1/2 -translate-y-1/2 z-20 flex flex-col items-center">
+    <div id="capsuleToolbar" class="glass-pill p-1.5 rounded-full flex flex-col items-center gap-1 shadow-2xl transition-colors">
+      <!-- Search -->
+      <button onclick="openSearch()" class="toolbar-btn w-10 h-10 rounded-full flex items-center justify-center text-gray-300 hover:text-white" title="Search">
+        <svg class="w-5 h-5 stroke-[2.2]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+      </button>
+
+      <!-- Browse Occupied -->
+      <button onclick="openOccupiedDrawer()" class="toolbar-btn w-10 h-10 rounded-full flex items-center justify-center text-gray-300 hover:text-white" title="Browse Occupied">
+        <svg class="w-5 h-5 stroke-[2.2]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"></path></svg>
+      </button>
+
+      <!-- Golden Box -->
+      <button onclick="jumpToGolden()" class="w-10 h-10 rounded-full flex items-center justify-center hover:scale-105 transition-transform" title="Founder Squares">
+        <div class="w-6 h-6 rounded-lg bg-amber-400 flex items-center justify-center text-black shadow-md font-bold text-xs">✨</div>
+      </button>
+
+      <!-- Multi-select -->
+      <button onclick="alert('Block select active: Tap opposite corners on the board to select a block of squares.')" class="toolbar-btn w-10 h-10 rounded-full flex items-center justify-center text-gray-300 hover:text-white" title="Select Multiple">
+        <svg class="w-5 h-5 stroke-[2.2]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg>
+      </button>
+
+      <!-- Target Center -->
+      <button onclick="centerBoard(1)" class="toolbar-btn w-10 h-10 rounded-full flex items-center justify-center text-gray-300 hover:text-white" title="Center on Box #1">
+        <svg class="w-5 h-5 stroke-[2.2]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M12 8c-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4-1.79-4-4-4zm8.94 3A8.994 8.994 0 0013 3.06V1h-2v2.06A8.994 8.994 0 003.06 11H1v2h2.06A8.994 8.994 0 0011 20.94V23h2v-2.06A8.994 8.994 0 0020.94 13H23v-2h-2.06z"></path></svg>
+      </button>
+
+      <!-- Divider -->
+      <div id="capsuleDivider" class="w-6 h-[1.5px] my-1 bg-white/15"></div>
+
+      <!-- Zoom In -->
+      <button onclick="changeZoom(0.15)" class="toolbar-btn w-10 h-10 rounded-full flex items-center justify-center text-gray-300 hover:text-white text-xl font-extrabold" title="Zoom In">+</button>
+
+      <!-- Zoom Out -->
+      <button onclick="changeZoom(-0.15)" class="toolbar-btn w-10 h-10 rounded-full flex items-center justify-center text-gray-300 hover:text-white text-xl font-extrabold" title="Zoom Out">−</button>
+
+      <!-- Zoom Percentage -->
+      <span id="zoomLabel" class="text-[11px] font-mono font-bold py-1 text-gray-300">58.7%</span>
+
+      <!-- Theme Toggle -->
+      <button onclick="toggleTheme()" class="w-8 h-12 rounded-full mt-1 border border-cyan-400/50 bg-slate-800 text-cyan-400 flex items-center justify-center shadow-md" title="Toggle Day/Night">
+        <span id="themeIcon">🌙</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Bottom Right Legal Links -->
+  <div class="absolute right-4 bottom-4 z-10 flex items-center gap-2">
+    <div id="legalBadge" class="px-3 py-1 rounded-full text-xs font-mono font-medium shadow-md backdrop-blur-md border bg-slate-900/80 border-slate-700 text-gray-300">
+      <span class="hover:underline cursor-pointer mr-2">Terms</span>
+      <span class="hover:underline cursor-pointer">Privacy</span>
+    </div>
+  </div>
+
+  <!-- Step 1: Customize & Claim Modal -->
+  <div id="claimModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+    <div id="claimModalCard" class="relative w-full max-w-sm rounded-2xl p-6 shadow-2xl border bg-[#152033] border-slate-700 text-white">
+      <div class="flex items-center justify-between pb-2">
+        <h2 id="claimBoxTitle" class="text-xl font-bold tracking-tight">Box #0001</h2>
+        <button onclick="closeModals()" class="p-1.5 rounded-lg text-gray-400 hover:text-white text-lg">✕</button>
+      </div>
+
+      <!-- Limit Reached Banner (if user already owns 2 boxes) -->
+      <div id="userLimitBanner" class="hidden mb-3 p-3 rounded-xl bg-red-950/60 border border-red-500/40 text-red-200 text-xs font-mono">
+        <span class="font-bold block">🚫 Limit Reached (Max 2 Boxes)</span>
+        <span id="userLimitDetails" class="text-[11px] text-gray-300 block pt-0.5">You have already claimed 2 boxes. Each user can claim a maximum of 2 boxes.</span>
+      </div>
+
+      <div id="userLimitNotice" class="text-xs text-sky-400 font-mono pb-2">
+        ✨ Price: $0.50 USD · Max 2 boxes per user
+      </div>
+
+      <form onsubmit="handleProceedToPayment(event)" class="space-y-3 pt-1">
+        <!-- Dashed Add Image Area -->
+        <label id="uploadLabel" class="w-full h-24 rounded-xl border-2 border-dashed border-slate-600 hover:border-sky-400 bg-slate-800/50 flex flex-col items-center justify-center cursor-pointer overflow-hidden">
+          <div id="uploadPlaceholder" class="flex items-center gap-3">
+            <div class="p-2.5 rounded-lg bg-slate-700 text-gray-300">🖼️</div>
+            <div class="text-left">
+              <span class="text-sm font-bold block">Add image</span>
+              <span class="text-xs text-gray-400">Under 1 MB</span>
+            </div>
+          </div>
+          <img id="uploadPreview" class="hidden w-full h-full object-cover" />
+          <input type="file" id="fileInput" accept="image/*" onchange="handleFileChange(event)" class="hidden" />
+        </label>
+
+        <!-- Paste URL instead -->
+        <div class="text-right">
+          <button type="button" onclick="toggleUrlField()" class="text-[11px] text-sky-400 hover:underline">Paste web image URL instead</button>
+        </div>
+        <input type="url" id="imageUrlInput" placeholder="https://..." class="hidden w-full rounded-xl px-3.5 py-2 text-xs outline-none border bg-slate-800 border-slate-700 text-white focus:border-sky-400" />
+
+        <!-- Add Link -->
+        <div class="relative">
+          <input type="url" id="linkInput" placeholder="Add a link (optional)" class="w-full rounded-xl px-3.5 py-2.5 text-xs outline-none border bg-slate-800 border-slate-700 text-white placeholder-gray-400 focus:border-sky-400" />
+        </div>
+
+        <!-- Write a note -->
+        <div class="space-y-1">
+          <textarea id="noteInput" placeholder="Write a note..." maxlength="220" rows="3" oninput="updateCharCount(this)" class="w-full rounded-xl p-3 text-xs outline-none border bg-slate-800 border-slate-700 text-white placeholder-gray-400 focus:border-sky-400 resize-none"></textarea>
+          <div id="charCount" class="text-right text-[11px] text-gray-400">0 / 220 characters</div>
+        </div>
+
+        <!-- Proceed to Payment CTA -->
+        <button id="proceedPayBtn" type="submit" class="w-full py-3 rounded-xl bg-gradient-to-r from-sky-600 to-blue-700 hover:from-sky-500 hover:to-blue-600 active:scale-[0.99] text-white text-sm font-bold shadow-lg transition-all flex items-center justify-center gap-2">
+          <span>Proceed to Payment · $0.50</span>
+        </button>
+
+        <p class="text-center text-[10px] text-gray-400 leading-tight">
+          $0.50 USD permanent cyberspace square. You can claim up to 2 boxes.
+        </p>
+      </form>
+    </div>
+  </div>
+
+  <!-- Step 2: Interactive Payment Gateway Checkout Modal -->
+  <div id="paymentModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-md">
+    <div class="relative w-full max-w-sm rounded-3xl p-6 shadow-2xl border bg-[#111927] border-slate-700 text-white space-y-4">
+      
+      <!-- Checkout Header -->
+      <div class="flex items-center justify-between pb-1 border-b border-slate-800">
+        <div>
+          <h3 class="text-base font-bold font-mono text-white flex items-center gap-1.5">
+            🔒 Secure Checkout
+          </h3>
+          <span id="paymentBoxLabel" class="text-xs text-sky-400 font-mono">Box #0001</span>
+        </div>
+        <button onclick="closeModals()" class="p-1 rounded-lg text-gray-400 hover:text-white">✕</button>
+      </div>
+
+      <!-- Order Summary Card -->
+      <div class="p-3.5 rounded-2xl bg-slate-800/60 border border-slate-700/60 flex items-center justify-between">
+        <div>
+          <span class="text-xs font-bold text-white block">1x Permanent Box Square</span>
+          <span class="text-[10px] text-gray-400">Instant Activation &amp; Permanent Link</span>
+        </div>
+        <div class="text-right">
+          <span class="text-base font-black text-emerald-400 font-mono">$0.50</span>
+          <span class="text-[10px] text-gray-400 block font-mono">USD</span>
+        </div>
+      </div>
+
+      <!-- Payment Method Tabs -->
+      <div class="grid grid-cols-3 gap-1.5 p-1 rounded-xl bg-slate-800/80 border border-slate-700/60 text-xs font-mono text-center">
+        <button type="button" class="py-1.5 rounded-lg bg-sky-600 text-white font-bold shadow">💳 Card</button>
+        <button type="button" class="py-1.5 rounded-lg text-gray-400 hover:text-white">📱 GPay</button>
+        <button type="button" class="py-1.5 rounded-lg text-gray-400 hover:text-white">⚡ UPI</button>
+      </div>
+
+      <!-- Card Details Form -->
+      <form onsubmit="handleFinalPayment(event)" class="space-y-2.5 font-mono text-xs">
+        <div>
+          <label class="block text-[10px] text-gray-400 mb-1">Card Number</label>
+          <input type="text" id="payCardNum" value="4242 •••• •••• 4242" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white outline-none focus:border-sky-400" required />
+        </div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-[10px] text-gray-400 mb-1">Expiry (MM/YY)</label>
+            <input type="text" id="payCardExp" value="12 / 28" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white outline-none focus:border-sky-400" required />
+          </div>
+          <div>
+            <label class="block text-[10px] text-gray-400 mb-1">CVC / CVV</label>
+            <input type="text" id="payCardCvc" value="888" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white outline-none focus:border-sky-400" required />
+          </div>
+        </div>
+
+        <!-- Security Note -->
+        <div class="flex items-center justify-center gap-1.5 text-[10px] text-gray-400 pt-1">
+          <span>🔒 256-Bit SSL Encrypted Payment</span>
+        </div>
+
+        <!-- Pay Button with Loading State -->
+        <button id="finalPayBtn" type="submit" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:scale-[0.99] text-white text-sm font-bold shadow-lg transition-all flex items-center justify-center gap-2">
+          <span id="finalPayLabel">Pay $0.50 USD &amp; Claim Box</span>
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Occupied Box Modal -->
+  <div id="occupiedModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/70 backdrop-blur-md overflow-y-auto">
+    <div id="occupiedModalCard" class="relative w-full max-w-md my-auto rounded-3xl p-5 sm:p-6 shadow-2xl border bg-[#121c2e]/95 border-slate-700/80 text-white space-y-4 max-h-[92vh] overflow-y-auto custom-scrollbar">
+      
+      <!-- Top Header -->
+      <div class="flex items-center justify-between pb-1">
+        <div class="flex items-center gap-2">
+          <h2 id="occupiedBoxTitle" class="text-xl font-bold tracking-tight text-white font-mono">Box #0001</h2>
+          <span id="founderBadge" class="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-amber-400/20 text-amber-300 border border-amber-400/40">✨ Founder</span>
+        </div>
+        <button onclick="closeModals()" class="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 flex items-center justify-center text-gray-400 hover:text-white transition-colors">✕</button>
+      </div>
+
+      <!-- Photo Card -->
+      <div class="relative w-full h-56 rounded-2xl overflow-hidden border border-slate-700 bg-slate-800 shadow-xl group">
+        <img id="occupiedImg" class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" alt="Founder Box Photo" />
+        <div class="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent pointer-events-none"></div>
+        <div class="absolute bottom-3 left-3 right-3 flex items-center justify-between text-xs font-mono text-white/90">
+          <span class="font-bold flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span> Aryan Dadheech</span>
+          <span class="bg-black/50 px-2 py-0.5 rounded-md text-[11px] backdrop-blur-sm">Permanent Grid</span>
+        </div>
+      </div>
+
+      <!-- Note & Link -->
+      <div class="space-y-1.5 text-center bg-slate-800/50 p-3.5 rounded-2xl border border-slate-700/60">
+        <p id="occupiedNote" class="text-sm font-sans text-gray-100 leading-relaxed font-medium">Founder's space on the eternal board. Claim your box for $0.50!</p>
+        <a id="occupiedLink" target="_blank" class="text-xs text-sky-400 hover:text-sky-300 hover:underline block truncate font-mono pt-1"></a>
+      </div>
+
+      <!-- 📘 System Design Interview Handbook (Top Company Q&A) 📘 -->
+      <div class="rounded-2xl p-4 bg-slate-900/90 border border-sky-500/40 shadow-xl space-y-3 text-left font-sans">
+        <div class="flex items-center justify-between font-mono text-xs border-b border-slate-800 pb-2">
+          <span class="font-bold text-sky-400 flex items-center gap-1.5">
+            📘 System Design Interview Handbook
+          </span>
+          <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-500/20 text-sky-300 border border-sky-500/30">
+            Top Company Q&amp;A
+          </span>
+        </div>
+
+        <p class="text-xs text-gray-300 leading-relaxed">
+          Curated high-frequency System Design interview questions &amp; complete architecture solutions asked by top tech companies and FAANG.
+        </p>
+
+        <!-- Handbook Content Placeholder Space -->
+        <div id="handbookSpace" class="space-y-2 font-mono text-xs">
+          <div class="p-2.5 rounded-xl bg-slate-800/70 border border-slate-700/60 flex items-start gap-2.5">
+            <span class="text-base">🚀</span>
+            <div>
+              <span class="font-bold text-white block text-[11px]">Real-World Architecture Blueprints</span>
+              <span class="text-[10px] text-gray-400">URL Shortener, Distributed Cache, Rate Limiter, News Feed &amp; Video Transcoding.</span>
+            </div>
+          </div>
+          <div class="p-2.5 rounded-xl bg-slate-800/70 border border-slate-700/60 flex items-start gap-2.5">
+            <span class="text-base">⚡</span>
+            <div>
+              <span class="font-bold text-white block text-[11px]">Core Trade-offs &amp; Cheat-sheets</span>
+              <span class="text-[10px] text-gray-400">CAP theorem, Sharding, Consistent Hashing, Replication &amp; Message Queues.</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="p-3 rounded-xl bg-sky-950/40 border border-dashed border-sky-500/40 text-center font-mono text-xs text-sky-300">
+          <span class="block font-bold">📄 Handbook Loading Space</span>
+          <span class="text-[10px] text-gray-400 block pt-0.5">Ready for solid questions &amp; answers content</span>
+        </div>
+      </div>
+
+      <!-- Share Button -->
+      <button onclick="copyPublicLink()" class="w-full py-2.5 rounded-xl border border-sky-500/40 bg-sky-950/40 hover:bg-sky-900/60 text-xs font-mono font-bold text-sky-300 flex items-center justify-center gap-2 transition-all shadow-md">
+        <span id="copyLabel">🔗 Copy public link</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Search Modal -->
+  <div id="searchModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+    <div class="relative w-full max-w-sm rounded-2xl p-5 shadow-2xl border bg-[#152033] border-slate-700 text-white space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-bold font-mono">Jump to Box</h3>
+        <button onclick="closeModals()" class="text-gray-400 hover:text-white">✕</button>
+      </div>
+      <form onsubmit="handleSearch(event)" class="space-y-3">
+        <input type="number" id="searchInput" min="1" max="10000" placeholder="Enter box # (1 - 10000)" class="w-full rounded-xl px-3.5 py-2.5 text-xs outline-none border bg-slate-800 border-slate-700 text-white focus:border-sky-400 font-mono" />
+        <button type="submit" class="w-full py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 font-bold text-xs">Jump & Open</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Occupied Drawer -->
+  <div id="occupiedDrawer" class="hidden fixed inset-y-0 right-0 z-50 w-full max-w-sm bg-[#111927] border-l border-slate-800 p-5 shadow-2xl text-white flex flex-col">
+    <div class="flex items-center justify-between pb-4 border-b border-slate-800">
+      <h3 class="text-sm font-bold font-mono">Occupied Boxes</h3>
+      <button onclick="closeModals()" class="text-gray-400 hover:text-white text-lg">✕</button>
+    </div>
+    <div id="occupiedList" class="flex-1 overflow-y-auto py-3 space-y-2"></div>
+    <div class="pt-3 border-t border-slate-800 text-xs font-mono text-gray-400 text-center" id="occupiedTotal">
+      4 of 10,000 claimed
+    </div>
+  </div>
+
+  <!-- Interactive Logic Engine -->
+  <script>
+    const TOTAL_LOCKERS = 10000;
+    const COLS = 100;
+    const CELL_SIZE = 52;
+    const MAX_BOXES_PER_USER = 2; // Strict 2 boxes max per user
+    let zoom = 0.587;
+    let pan = { x: 0, y: 0 };
+    let velocity = { x: 0, y: 0 };
+    let lastPointer = { x: 0, y: 0, time: 0 };
+    let theme = 'dark';
+    let selectedBoxNum = 1;
+    let isDragging = false;
+    let didMove = false;
+    let dragStart = { x: 0, y: 0 };
+    let hoveredBox = null;
+    let imageCache = new Map();
+    let currentUploadData = '';
+    let pendingNote = '';
+    let pendingLink = '';
+    let glowPhase = 0;
+
+    // The user's photo for the first 4 boxes
+    const FOUNDER_PHOTO = '/founder.png';
+
+    // Track boxes claimed by this user
+    let myClaimedBoxes = JSON.parse(localStorage.getItem('my_user_claimed_boxes_v4') || '[]');
+
+    let boxes = JSON.parse(localStorage.getItem('locker_earth_boxes_v4') || '{}');
+    if (Object.keys(boxes).length === 0) {
+      boxes = {
+        1: { ownerName: 'Aryan', ownerAvatar: FOUNDER_PHOTO, title: 'Aryan\'s Box #0001', message: 'Founder\'s space on the eternal board. Claim your box for $0.50!', externalLink: 'https://lockerearth.com' },
+        2: { ownerName: 'Aryan', ownerAvatar: FOUNDER_PHOTO, title: 'Aryan\'s Box #0002', message: 'Founder\'s space on the eternal board. Claim your box for $0.50!', externalLink: 'https://lockerearth.com' },
+        3: { ownerName: 'Aryan', ownerAvatar: FOUNDER_PHOTO, title: 'Aryan\'s Box #0003', message: 'Founder\'s space on the eternal board. Claim your box for $0.50!', externalLink: 'https://lockerearth.com' },
+        4: { ownerName: 'Aryan', ownerAvatar: FOUNDER_PHOTO, title: 'Aryan\'s Box #0004', message: 'Founder\'s space on the eternal board. Claim your box for $0.50!', externalLink: 'https://lockerearth.com' }
+      };
+      localStorage.setItem('locker_earth_boxes_v4', JSON.stringify(boxes));
+    }
+
+    const canvas = document.getElementById('boardCanvas');
+    const container = document.getElementById('boardContainer');
+    const ctx = canvas.getContext('2d', { alpha: false, desynchronized: true });
+
+    function preloadImages() {
+      Object.values(boxes).forEach(b => {
+        if (b.ownerAvatar && !imageCache.has(b.ownerAvatar)) {
+          const img = new Image();
+          img.crossOrigin = 'anonymous';
+          img.src = b.ownerAvatar;
+          img.onload = () => { imageCache.set(b.ownerAvatar, img); };
+        }
+      });
+    }
+    preloadImages();
+
+    // Infinite Seamless Grid Canvas Renderer
+    function render() {
+      const width = container.clientWidth;
+      const height = container.clientHeight;
+      if (width === 0 || height === 0) return;
+
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+      if (canvas.width !== width * dpr || canvas.height !== height * dpr) {
+        canvas.width = width * dpr;
+        canvas.height = height * dpr;
+      }
+
+      ctx.save();
+      ctx.scale(dpr, dpr);
+
+      // Clean background
+      ctx.fillStyle = theme === 'dark' ? '#0b1122' : '#dbeafe';
+      ctx.fillRect(0, 0, width, height);
+
+      ctx.translate(pan.x, pan.y);
+      ctx.scale(zoom, zoom);
+
+      const viewLeft = Math.floor(-pan.x / zoom / CELL_SIZE) - 2;
+      const viewRight = Math.ceil((width - pan.x) / zoom / CELL_SIZE) + 2;
+      const viewTop = Math.floor(-pan.y / zoom / CELL_SIZE) - 2;
+      const viewBottom = Math.ceil((height - pan.y) / zoom / CELL_SIZE) + 2;
+
+      const isDark = theme === 'dark';
+      const showPrice = zoom >= 0.28;
+      const showMicroDot = zoom < 0.28 && zoom >= 0.08;
+
+      glowPhase = (glowPhase + 0.04) % (Math.PI * 2);
+      const pulseGlow = Math.sin(glowPhase) * 0.3 + 0.7;
+
+      for (let r = viewTop; r <= viewBottom; r++) {
+        for (let c = viewLeft; c <= viewRight; c++) {
+          const x = c * CELL_SIZE;
+          const y = r * CELL_SIZE;
+
+          const wrappedC = ((c % COLS) + COLS) % COLS;
+          const wrappedR = ((r % COLS) + COLS) % COLS;
+          const boxNum = wrappedR * COLS + wrappedC + 1;
+
+          const isOriginBlock = r >= 0 && r < COLS && c >= 0 && c < COLS;
+          const isFounderBox = isOriginBlock && boxNum >= 1 && boxNum <= 4;
+          const isHovered = hoveredBox === boxNum && isOriginBlock;
+          const b = isOriginBlock ? boxes[boxNum] : null;
+
+          if (b) {
+            // Claimed Box
+            if (b.ownerAvatar && imageCache.has(b.ownerAvatar)) {
+              ctx.drawImage(imageCache.get(b.ownerAvatar), x, y, CELL_SIZE, CELL_SIZE);
+            } else {
+              ctx.fillStyle = isDark ? '#1e293b' : '#bfdbfe';
+              ctx.fillRect(x, y, CELL_SIZE, CELL_SIZE);
+              ctx.fillStyle = '#00f0ff';
+              ctx.font = 'bold 14px sans-serif';
+              ctx.textAlign = 'center';
+              ctx.textBaseline = 'middle';
+              ctx.fillText(b.ownerName ? b.ownerName.charAt(0).toUpperCase() : '★', x + CELL_SIZE / 2, y + CELL_SIZE / 2);
+            }
+
+            // Founder Pulse Glow Border
+            if (isFounderBox) {
+              ctx.strokeStyle = `rgba(251, 191, 36, ${pulseGlow})`;
+              ctx.lineWidth = 2.5;
+              ctx.strokeRect(x + 1, y + 1, CELL_SIZE - 2, CELL_SIZE - 2);
+            }
+          } else {
+            // Unoccupied Box
+            const isGreen = (wrappedR + wrappedC) % 3 === 0;
+            if (isDark) {
+              ctx.fillStyle = isHovered ? '#1e293b' : (isGreen ? '#111b2b' : '#0e1726');
+            } else {
+              ctx.fillStyle = isHovered ? '#bbf7d0' : (isGreen ? '#c4e3cb' : '#bfdbfe');
+            }
+            ctx.fillRect(x, y, CELL_SIZE, CELL_SIZE);
+
+            if (showPrice) {
+              ctx.fillStyle = isDark ? (isHovered ? '#38bdf8' : '#334155') : (isHovered ? '#0f766e' : '#2563eb');
+              ctx.font = 'bold 11px -apple-system, sans-serif';
+              ctx.textAlign = 'center';
+              ctx.textBaseline = 'middle';
+              ctx.fillText('$0.50', x + CELL_SIZE / 2, y + CELL_SIZE / 2);
+            } else if (showMicroDot) {
+              ctx.fillStyle = isDark ? 'rgba(56, 189, 248, 0.4)' : 'rgba(37, 99, 235, 0.4)';
+              ctx.beginPath();
+              ctx.arc(x + CELL_SIZE / 2, y + CELL_SIZE / 2, 2.5, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          }
+
+          // Cell Border
+          ctx.strokeStyle = isHovered 
+            ? '#38bdf8' 
+            : (isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(255, 255, 255, 0.4)');
+          ctx.lineWidth = isHovered ? 2 : 1;
+          ctx.strokeRect(x, y, CELL_SIZE, CELL_SIZE);
+        }
+      }
+
+      ctx.restore();
+    }
+
+    // Animation loop for smooth momentum gliding
+    function animate() {
+      if (!isDragging) {
+        if (Math.abs(velocity.x) > 0.1 || Math.abs(velocity.y) > 0.1) {
+          pan.x += velocity.x;
+          pan.y += velocity.y;
+          velocity.x *= 0.92;
+          velocity.y *= 0.92;
+        }
+      }
+      render();
+      requestAnimationFrame(animate);
+    }
+    requestAnimationFrame(animate);
+
+    function centerBoard(boxNum) {
+      const idx = Math.max(1, Math.min(TOTAL_LOCKERS, boxNum)) - 1;
+      const col = idx % COLS;
+      const row = Math.floor(idx / COLS);
+      const cellX = col * CELL_SIZE + CELL_SIZE / 2;
+      const cellY = row * CELL_SIZE + CELL_SIZE / 2;
+      pan.x = container.clientWidth / 2 - cellX * zoom;
+      pan.y = container.clientHeight / 2 - cellY * zoom;
+      velocity.x = 0;
+      velocity.y = 0;
+    }
+
+    // Auto-open URL parameter ?box=1 or handle Stripe payment return
+    setTimeout(() => {
+      const params = new URLSearchParams(window.location.search);
+      const boxQuery = parseInt(params.get('box'), 10);
+      const paymentStatus = params.get('payment');
+
+      if (paymentStatus === 'success' && !isNaN(boxQuery)) {
+        // Stripe payment confirmed!
+        if (!myClaimedBoxes.includes(boxQuery)) {
+          myClaimedBoxes.push(boxQuery);
+          localStorage.setItem('my_user_claimed_boxes_v4', JSON.stringify(myClaimedBoxes));
+        }
+        if (!boxes[boxQuery]) {
+          boxes[boxQuery] = {
+            ownerName: 'Explorer',
+            ownerAvatar: null,
+            title: 'Box #' + String(boxQuery).padStart(4, '0'),
+            message: 'A fresh claimed space on the eternal board.',
+            externalLink: null
+          };
+          localStorage.setItem('locker_earth_boxes_v4', JSON.stringify(boxes));
+        }
+        confetti({ particleCount: 120, spread: 80, origin: { y: 0.6 } });
+        centerBoard(boxQuery);
+        openBoxModal(boxQuery);
+        return;
+      }
+
+      if (!isNaN(boxQuery) && boxQuery >= 1 && boxQuery <= TOTAL_LOCKERS) {
+        centerBoard(boxQuery);
+        openBoxModal(boxQuery);
+      } else {
+        centerBoard(1);
+      }
+    }, 40);
+
+    function changeZoom(delta) {
+      zoom = Math.max(0.08, Math.min(2.5, Number((zoom + delta).toFixed(3))));
+      document.getElementById('zoomLabel').innerText = (zoom * 100).toFixed(1) + '%';
+    }
+
+    function toggleTheme() {
+      theme = theme === 'dark' ? 'light' : 'dark';
+      document.body.className = theme === 'dark' ? 'bg-[#0b1122] text-white' : 'bg-[#dbeafe] text-slate-900';
+      document.getElementById('themeIcon').innerText = theme === 'dark' ? '🌙' : '☀️';
+      const cap = document.getElementById('capsuleToolbar');
+      const divider = document.getElementById('capsuleDivider');
+      const zoomLbl = document.getElementById('zoomLabel');
+      const btns = document.querySelectorAll('.toolbar-btn');
+
+      if (theme === 'dark') {
+        cap.className = 'glass-pill p-1.5 rounded-full flex flex-col items-center gap-1 shadow-2xl';
+        divider.className = 'w-6 h-[1.5px] my-1 bg-white/15';
+        zoomLbl.className = 'text-[11px] font-mono font-bold py-1 text-gray-300';
+        btns.forEach(b => {
+          b.className = 'toolbar-btn w-10 h-10 rounded-full flex items-center justify-center text-gray-300 hover:text-white';
+        });
+      } else {
+        cap.className = 'glass-pill-light p-1.5 rounded-full flex flex-col items-center gap-1 shadow-2xl text-slate-800 border-slate-300 shadow-slate-400/30';
+        divider.className = 'w-6 h-[1.5px] my-1 bg-slate-300';
+        zoomLbl.className = 'text-[11px] font-mono font-extrabold py-1 text-slate-900';
+        btns.forEach(b => {
+          b.className = 'toolbar-btn w-10 h-10 rounded-full flex items-center justify-center text-slate-800 hover:bg-slate-200/80 font-bold';
+        });
+      }
+    }
+
+    function jumpToGolden() {
+      centerBoard(1);
+      openBoxModal(1);
+    }
+
+    function openBoxModal(num) {
+      selectedBoxNum = num;
+      const b = boxes[num];
+      if (b) {
+        document.getElementById('occupiedBoxTitle').innerText = 'Box #' + String(num).padStart(4, '0');
+        document.getElementById('occupiedNote').innerText = b.message || 'Founder space.';
+        document.getElementById('occupiedImg').src = b.ownerAvatar || '';
+        document.getElementById('occupiedImg').style.display = b.ownerAvatar ? 'block' : 'none';
+        
+        const badge = document.getElementById('founderBadge');
+        if (num >= 1 && num <= 4) {
+          badge.style.display = 'inline-block';
+        } else {
+          badge.style.display = 'none';
+        }
+
+        const link = document.getElementById('occupiedLink');
+        if (b.externalLink) {
+          link.href = b.externalLink;
+          link.innerText = b.externalLink.replace(/^https?:\/\//, '');
+          link.style.display = 'inline';
+        } else {
+          link.style.display = 'none';
+        }
+        document.getElementById('occupiedModal').classList.remove('hidden');
+      } else {
+        // Available Box -> Check User Limit (Max 2 Boxes)
+        document.getElementById('claimBoxTitle').innerText = 'Box #' + String(num).padStart(4, '0');
+        currentUploadData = '';
+        document.getElementById('uploadPreview').classList.add('hidden');
+        document.getElementById('uploadPlaceholder').classList.remove('hidden');
+        document.getElementById('linkInput').value = '';
+        document.getElementById('noteInput').value = '';
+
+        const limitBanner = document.getElementById('userLimitBanner');
+        const limitDetails = document.getElementById('userLimitDetails');
+        const proceedBtn = document.getElementById('proceedPayBtn');
+        const notice = document.getElementById('userLimitNotice');
+
+        if (myClaimedBoxes.length >= MAX_BOXES_PER_USER) {
+          limitBanner.classList.remove('hidden');
+          limitDetails.innerText = `You have already claimed ${myClaimedBoxes.length} boxes (#${myClaimedBoxes.map(id => String(id).padStart(4, '0')).join(', #')}). Maximum allowed is 2 boxes per user.`;
+          proceedBtn.disabled = true;
+          proceedBtn.className = "w-full py-3 rounded-xl bg-slate-800 text-gray-500 font-bold cursor-not-allowed";
+          notice.innerText = `🚫 Maximum limit reached (${myClaimedBoxes.length}/2 boxes claimed)`;
+        } else {
+          limitBanner.classList.add('hidden');
+          proceedBtn.disabled = false;
+          proceedBtn.className = "w-full py-3 rounded-xl bg-gradient-to-r from-sky-600 to-blue-700 hover:from-sky-500 hover:to-blue-600 active:scale-[0.99] text-white text-sm font-bold shadow-lg transition-all flex items-center justify-center gap-2 cursor-pointer";
+          notice.innerText = myClaimedBoxes.length === 1 
+            ? `✨ Price: $0.50 USD · (1 of 2 boxes claimed)` 
+            : `✨ Price: $0.50 USD · Max 2 boxes per user`;
+        }
+
+        document.getElementById('claimModal').classList.remove('hidden');
+      }
+    }
+
+    function closeModals() {
+      document.getElementById('claimModal').classList.add('hidden');
+      document.getElementById('paymentModal').classList.add('hidden');
+      document.getElementById('occupiedModal').classList.add('hidden');
+      document.getElementById('searchModal').classList.add('hidden');
+      document.getElementById('occupiedDrawer').classList.add('hidden');
+    }
+
+    function openSearch() {
+      document.getElementById('searchModal').classList.remove('hidden');
+      document.getElementById('searchInput').focus();
+    }
+
+    function handleSearch(e) {
+      e.preventDefault();
+      const num = parseInt(document.getElementById('searchInput').value.replace(/[^0-9]/g, ''), 10);
+      if (!isNaN(num) && num >= 1 && num <= TOTAL_LOCKERS) {
+        closeModals();
+        centerBoard(num);
+        openBoxModal(num);
+      }
+    }
+
+    function openOccupiedDrawer() {
+      const list = document.getElementById('occupiedList');
+      const keys = Object.keys(boxes);
+      document.getElementById('occupiedTotal').innerText = keys.length + ' of 10,000 claimed';
+      list.innerHTML = keys.map(k => {
+        const b = boxes[k];
+        return `<div onclick="closeModals(); centerBoard(${k}); openBoxModal(${k});" class="p-3 rounded-xl border border-slate-700 bg-slate-800 flex items-center justify-between cursor-pointer hover:border-sky-400">
+          <div class="flex items-center gap-2">
+            ${b.ownerAvatar ? `<img src="${b.ownerAvatar}" class="w-8 h-8 rounded-lg object-cover" />` : `<div class="w-8 h-8 bg-sky-900 rounded-lg flex items-center justify-center text-xs font-bold text-sky-400">#${k}</div>`}
+            <span class="text-xs font-bold">${b.title || 'Box #' + k}</span>
+          </div>
+          <span class="text-xs font-mono text-sky-400">#${String(k).padStart(4, '0')}</span>
+        </div>`;
+      }).join('');
+      document.getElementById('occupiedDrawer').classList.remove('hidden');
+    }
+
+    function handleFileChange(e) {
+      const file = e.target.files[0];
+      if (file) {
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          currentUploadData = ev.target.result;
+          document.getElementById('uploadPreview').src = currentUploadData;
+          document.getElementById('uploadPreview').classList.remove('hidden');
+          document.getElementById('uploadPlaceholder').classList.add('hidden');
+        };
+        reader.readAsDataURL(file);
+      }
+    }
+
+    function toggleUrlField() {
+      const input = document.getElementById('imageUrlInput');
+      input.classList.toggle('hidden');
+      if (!input.classList.contains('hidden')) {
+        input.oninput = () => {
+          currentUploadData = input.value;
+          document.getElementById('uploadPreview').src = currentUploadData;
+          document.getElementById('uploadPreview').classList.remove('hidden');
+          document.getElementById('uploadPlaceholder').classList.add('hidden');
+        };
+      }
+    }
+
+    function updateCharCount(el) {
+      document.getElementById('charCount').innerText = el.value.length + ' / 220 characters';
+    }
+
+    // Step 1 Submit -> Proceed to Payment Checkout Modal
+    function handleProceedToPayment(e) {
+      e.preventDefault();
+      if (myClaimedBoxes.length >= MAX_BOXES_PER_USER) {
+        alert('You have already claimed the maximum limit of 2 boxes.');
+        return;
+      }
+      pendingNote = document.getElementById('noteInput').value;
+      pendingLink = document.getElementById('linkInput').value;
+
+      document.getElementById('claimModal').classList.add('hidden');
+      document.getElementById('paymentBoxLabel').innerText = 'Box #' + String(selectedBoxNum).padStart(4, '0');
+      document.getElementById('paymentModal').classList.remove('hidden');
+    }
+
+    // Step 2 Submit -> Create Real Stripe Checkout Session
+    async function handleFinalPayment(e) {
+      e.preventDefault();
+      const btn = document.getElementById('finalPayBtn');
+      const label = document.getElementById('finalPayLabel');
+
+      btn.disabled = true;
+      label.innerText = '🔒 Connecting to Stripe Gateway...';
+
+      try {
+        const res = await fetch('/api/checkout', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            boxNumber: selectedBoxNum,
+            ownerName: 'Explorer',
+            message: pendingNote || 'A fresh spot on the board.',
+            ownerAvatar: currentUploadData || '',
+            externalLink: pendingLink || ''
+          })
+        });
+
+        const data = await res.json();
+
+        if (res.ok && data.url) {
+          label.innerText = '🚀 Redirecting to Stripe Checkout...';
+          window.location.href = data.url;
+          return;
+        }
+
+        // If Stripe keys not set in .env.local yet, show helpful instructions
+        alert('Stripe Setup: Please paste your STRIPE_SECRET_KEY into .env.local to enable live checkout.\n\nError: ' + (data.error || 'STRIPE_SECRET_KEY missing'));
+        btn.disabled = false;
+        label.innerText = 'Pay $0.50 USD with Stripe';
+      } catch (err) {
+        alert('Stripe is ready! Once you paste your STRIPE_SECRET_KEY into .env.local, clicking Pay will open official Stripe Checkout.');
+        btn.disabled = false;
+        label.innerText = 'Pay $0.50 USD with Stripe';
+      }
+    }
+
+    function copyPublicLink() {
+      navigator.clipboard.writeText(window.location.origin + '/?box=' + selectedBoxNum);
+      document.getElementById('copyLabel').innerText = 'Link Copied!';
+      setTimeout(() => document.getElementById('copyLabel').innerText = '🔗 Copy public link', 2000);
+    }
+
+    // Touch & Mouse Handlers with Glide Physics
+    container.addEventListener('mousedown', (e) => {
+      isDragging = true;
+      didMove = false;
+      dragStart.x = e.clientX - pan.x;
+      dragStart.y = e.clientY - pan.y;
+      velocity.x = 0;
+      velocity.y = 0;
+      lastPointer = { x: e.clientX, y: e.clientY, time: performance.now() };
+    });
+
+    window.addEventListener('mousemove', (e) => {
+      if (isDragging) {
+        const now = performance.now();
+        const dt = Math.max(1, now - lastPointer.time);
+        velocity.x = ((e.clientX - lastPointer.x) / dt) * 12;
+        velocity.y = ((e.clientY - lastPointer.y) / dt) * 12;
+        lastPointer = { x: e.clientX, y: e.clientY, time: now };
+
+        const newX = e.clientX - dragStart.x;
+        const newY = e.clientY - dragStart.y;
+        if (Math.hypot(newX - pan.x, newY - pan.y) > 4) {
+          didMove = true;
+        }
+        pan.x = newX;
+        pan.y = newY;
+        return;
+      }
+
+      // Hover Detection
+      const rect = container.getBoundingClientRect();
+      const mouseX = e.clientX - rect.left - pan.x;
+      const mouseY = e.clientY - rect.top - pan.y;
+      const col = Math.floor(mouseX / zoom / CELL_SIZE);
+      const row = Math.floor(mouseY / zoom / CELL_SIZE);
+      if (col >= 0 && col < COLS && row >= 0 && row < COLS) {
+        hoveredBox = row * COLS + col + 1;
+      } else {
+        hoveredBox = null;
+      }
+    });
+
+    window.addEventListener('mouseup', () => { isDragging = false; });
+
+    container.addEventListener('click', (e) => {
+      if (didMove) return;
+      const rect = container.getBoundingClientRect();
+      const mouseX = e.clientX - rect.left - pan.x;
+      const mouseY = e.clientY - rect.top - pan.y;
+      const col = Math.floor(mouseX / zoom / CELL_SIZE);
+      const row = Math.floor(mouseY / zoom / CELL_SIZE);
+      const wrappedC = ((col % COLS) + COLS) % COLS;
+      const wrappedR = ((row % COLS) + COLS) % COLS;
+      const num = wrappedR * COLS + wrappedC + 1;
+      openBoxModal(num);
+    });
+
+    container.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      const delta = -e.deltaY * 0.002;
+      changeZoom(delta);
+    }, { passive: false });
+
+    // Touch Support
+    let touchStart = { x: 0, y: 0 };
+    let touchDist = null;
+    container.addEventListener('touchstart', (e) => {
+      didMove = false;
+      if (e.touches.length === 1) {
+        touchStart.x = e.touches[0].clientX - pan.x;
+        touchStart.y = e.touches[0].clientY - pan.y;
+        velocity.x = 0;
+        velocity.y = 0;
+      } else if (e.touches.length === 2) {
+        touchDist = Math.hypot(
+          e.touches[0].clientX - e.touches[1].clientX,
+          e.touches[0].clientY - e.touches[1].clientY
+        );
+      }
+    });
+
+    container.addEventListener('touchmove', (e) => {
+      didMove = true;
+      if (e.touches.length === 1) {
+        pan.x = e.touches[0].clientX - touchStart.x;
+        pan.y = e.touches[0].clientY - touchStart.y;
+      } else if (e.touches.length === 2 && touchDist) {
+        const newDist = Math.hypot(
+          e.touches[0].clientX - e.touches[1].clientX,
+          e.touches[0].clientY - e.touches[1].clientY
+        );
+        const factor = newDist / touchDist;
+        changeZoom((factor - 1) * 0.5);
+        touchDist = newDist;
+      }
+    });
+  </script>
+</body>
+</html>
