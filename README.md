@@ -1,26 +1,16 @@
-# 🌐 LOCKER EARTH
-> **"Earth has land. The internet has lockers."**  
-> **"Own your $0.50 space on the web forever."**
+# 🌐 Locker Earth
 
-Locker Earth is an ultra-fast, mobile-first interactive 10,000-box board modeled directly after **`onebuckboard.space`**.
+> **"Internet par apni zameen — Your permanent locker on the web."**
 
----
+Just like land on Earth, **Locker Earth** is your permanent digital plot on the internet.
 
-## ⚡ 1-Second Load Speed Optimizations:
-1. **Completely Purged 3D Dependencies**: Removed heavy WebGL/Three.js bundles and bloat.
-2. **Pure 2D Hardware-Accelerated Canvas**: Custom viewport-culled HTML5 Canvas rendering all 10,000 boxes at **60 FPS** with instant **sub-100ms** load time.
-3. **Pinch-to-Zoom & Touch Pan**: Smooth touch navigation on iOS/Android and desktop.
-4. **Left Capsule Floating Toolbar**: Direct replica of the mobile UI with Search, Browse Occupied, Golden Squares, Multi-select, Center Target, Zoom In/Out, and Day/Night theme toggle.
-5. **Pixel-Perfect Modals**:
-   - **Claim Modal**: Dashed image upload, link, 220-character note, and $0.50 one-time checkout.
-   - **Occupied Modal**: Image preview, note, clickable external link, copy public link, like & comment reactions.
+- **Own Your Space**: Claim your box, add your photo, write your note, and pin your link.
+- **Your Digital Locker**: A permanent spot on the infinite web board that stays yours forever.
+- **Simple & Open**: Explore the board, pick an open box, and make your mark on the internet.
 
 ---
 
-## 🚀 Quick Start
-
-```bash
-npm run dev
-```
-
-Open [http://localhost:3000](http://localhost:3000) in your browser.
+### How It Works
+1. Tap any available box on the board.
+2. Add your picture, note, and link.
+3. Claim it and own your space on the web forever.
